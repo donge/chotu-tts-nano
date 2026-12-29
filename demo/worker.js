@@ -1,6 +1,6 @@
 // Web Worker: wasm init, bilingual G2P, streaming INT4 inference.
-import initWasm, { WasmChotuEngine } from "./vendor/chotu_tts_core.js";
-import { BilingualG2P, decodeLexicon } from "./g2p.js";
+import initWasm, { WasmChotuEngine } from "./vendor/chotu_tts_core.js?v=2";
+import { BilingualG2P, decodeLexicon } from "./g2p.js?v=2";
 
 const MODEL = "./models/chotu_v0_3_stream_i4g32_f16v.ctts";
 const MODEL_LABEL = "527 KiB INT4 g32 + f16 · 40 KB Zig WASM";

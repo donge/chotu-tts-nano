@@ -2,7 +2,7 @@
 // API-compatible with the former wasm-bindgen glue used by demo/worker.js:
 //   import initWasm, { WasmChotuEngine } from "./vendor/chotu_tts_core.js";
 
-const WASM_URL = new URL("./chotu_tts_core_bg.wasm", import.meta.url);
+const WASM_URL = new URL("./chotu_tts_core_bg.wasm?v=2", import.meta.url);
 
 const ERRORS = {
   1: "ctts: offset overflow",

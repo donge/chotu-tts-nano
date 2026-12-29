@@ -19,7 +19,13 @@ const PRESETS = [
   ["中英混读", "我们用 INT4 量化，把 909 KB 的模型压到 527 KB，同时保留自然的中英双语发音。"],
 ];
 
-const worker = new Worker("./worker.js", { type: "module" });
+const worker = new Worker("./worker.js?v=2", { type: "module" });
+worker.onerror = (ev) => {
+  setStatus(ev.message || "Worker 加载失败", "error");
+};
+worker.onmessageerror = () => {
+  setStatus("Worker 消息反序列化失败", "error");
+};
 
 let audioCtx = null;
 let sources = [];

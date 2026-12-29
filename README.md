@@ -163,6 +163,9 @@ bilingual G2P, 10 voices, streaming playback, waveform view and WAV export:
 - live: <https://donge.github.io/chotu-tts-nano/> (301 → <http://donge.org/chotu-tts-nano/>,
   the Pages custom domain configured on the `donge` account)
 - budget check: `make size` (weights + Zig wasm brotli, fails above 500,000 B)
+- cache-busting: `?v=2` on the app / worker / glue / wasm URLs, so a browser with the old
+  wasm-bindgen glue cached (GitHub Pages sends `Cache-Control: max-age=14400` for JS) cannot
+  mix it with the new Zig wasm
 
 ## Repo layout
 
