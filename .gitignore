@@ -1,0 +1,10 @@
+/target
+/.rust
+/.venv
+/.tools
+/models
+/results/pcm
+/results/*.wasm
+__pycache__
+*.pyc
+.DS_Store

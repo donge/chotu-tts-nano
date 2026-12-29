@@ -1,0 +1,17 @@
+[package]
+name = "chotu-tts-core"
+description = "Nano fork of the Chotu-TTS streaming inference engine with 4-bit weight support"
+version = "0.1.2"
+edition = "2024"
+rust-version = "1.88"
+repository = "https://github.com/donge/choutu-tts-nano"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+wasm = ["dep:wasm-bindgen"]
+
+[dependencies]
+wasm-bindgen = { version = "0.2.130", optional = true }

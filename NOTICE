@@ -1,0 +1,22 @@
+NOTICE
+
+chotu-tts-rs
+Copyright (c) 2026 Tyr Chen
+
+This repository's original source code, Rust wasm32+simd128 runtime, TypeScript
+Web SDK, demo UI, export/training scripts, and documentation are licensed under
+the MIT + NO CLAUDE License (MITNC-1.0); see LICENSE.
+
+Third-Party & Upstream Acknowledgments:
+
+1. Chotu-TTS v0.3 Architecture & Upstream Pretrained Base Weights
+   - Project: KingNish24/chotu-tts (https://github.com/KingNish24/chotu-tts)
+   - License: Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+   - This project is a clean-room pure-Rust/TypeScript inference and bilingual
+     adaptation strictly compatible with the upstream v0.3 vocabulary and
+     checkpoint format. Pretrained bilingual checkpoints hosted on Hugging Face
+     were fine-tuned starting from upstream v0.3 weights.
+
+2. pinyin-pro (vendored in demo/vendor/pinyin-pro.mjs)
+   - Project: zh-lx/pinyin-pro (https://github.com/zh-lx/pinyin-pro)
+   - License: MIT License
