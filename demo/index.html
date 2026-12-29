@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>chotu-tts-nano · 488 KB 浏览器实时语音</title>
+    <meta name="description" content="INT4 Chotu-TTS in the browser: 527 KiB weights + 81 KB Rust WASM SIMD engine, 488 KB compressed. Runs fully locally." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M7 16h3v-5h3v10h3V8h3v16h3v-7h3v3' stroke='%23ffffff' stroke-width='2.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="badge">INT4 · 488 KB compressed · 100% on-device</div>
+      <h1>chotu-tts-<span>nano</span></h1>
+      <p class="sub">
+        527 KiB INT4 weights + 81 KB pure-Rust WASM SIMD engine.
+        中英双语神经语音，在浏览器里实时合成，文本与声音不离开你的设备。
+      </p>
+      <div class="stats">
+        <div><b>488 KB</b><span>brotli 传输体积</span></div>
+        <div><b>527 KiB</b><span>INT4 g32 权重</span></div>
+        <div><b>81 KB</b><span>WASM SIMD 引擎</span></div>
+        <div><b>10</b><span>音色 × 896 B</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="card studio">
+        <div class="row head">
+          <span>实时合成</span>
+          <span id="status" class="status"><i class="dot"></i><span id="status-text">加载引擎…</span></span>
+        </div>
+
+        <div id="presets" class="presets"></div>
+
+        <textarea id="text" rows="4">我们用四比特量化把模型压到五百千字节以内，声音仍然清晰自然。Hello from the nano engine, running entirely in your browser.</textarea>
+
+        <div class="controls">
+          <label class="voice">
+            <span>音色</span>
+            <select id="voice"></select>
+          </label>
+          <div class="buttons">
+            <button id="btn-synth" class="primary">流式合成</button>
+            <button id="btn-stop" disabled>停止</button>
+            <button id="btn-download" disabled>下载 WAV</button>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div><span>首包延迟 TTFA</span><b id="m-ttfa">—</b></div>
+          <div><span>推理速度</span><b id="m-xrt">—</b></div>
+          <div><span>音频时长</span><b id="m-dur">—</b></div>
+          <div><span>引擎 + 模型</span><b id="m-size">81 KB + 527 KiB</b></div>
+        </div>
+
+        <canvas id="wave" height="120"></canvas>
+
+        <details class="ipa">
+          <summary>IPA 音素序列与 token 数</summary>
+          <div id="ipa-text">合成后显示。</div>
+        </details>
+      </section>
+
+      <section class="notes">
+        <h2>500 KB 是怎么算出来的</h2>
+        <table>
+          <thead><tr><th>项目</th><th>未压缩</th><th>brotli</th></tr></thead>
+          <tbody>
+            <tr><td>INT4 g32 + f16 权重</td><td>539,610 B (527 KiB)</td><td>461,920 B</td></tr>
+            <tr><td>WASM SIMD 引擎</td><td>81,041 B</td><td>26,417 B</td></tr>
+            <tr class="total"><td>合计</td><td>620,651 B</td><td><b>488,337 B (476.9 KiB)</b></td></tr>
+          </tbody>
+        </table>
+        <p>
+          500 KB 指的是 <b>传输体积</b>：GitHub Pages 用 brotli 下发，浏览器自动解压。
+          运行时的权重会展开成 f32，约占 3.4 MB 内存。
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="https://github.com/donge/chotu-tts-nano">github.com/donge/chotu-tts-nano</a>
+      <span>Chotu-TTS v0.3 · INT4 g32 · MITNC-1.0</span>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

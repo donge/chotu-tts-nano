@@ -121,17 +121,30 @@ Notes:
 - To get 500 KB uncompressed or near-i8 quality, the route is a smaller model:
   width/head pruning or distillation, then QAT. That is a training project, not a packaging one.
 
+## Browser demo (GitHub Pages)
+
+`demo/` is a static page that runs the INT4 model entirely in the browser, with the same
+bilingual G2P, 10 voices, streaming playback, waveform view and WAV export:
+
+- local: `make serve` → <http://localhost:8787>
+- deploy: `.github/workflows/pages.yml` (GitHub Pages, `demo/` as the artifact)
+- live: <https://donge.github.io/chotu-tts-nano/> once Pages is enabled
+- budget check: `make size` (weights + wasm brotli, fails above 500,000 B)
+
 ## Repo layout
 
 ```text
 crates/chotu-tts-core/   # forked engine with INT4 group quantization + quality example
+demo/                    # static browser demo (wasm, INT4 weights, G2P, voices)
 scripts/ctts.py          # .ctts v1 parser (i8/i4/fp32)
 scripts/analyze.py       # size breakdown, lossless compression, quant error
 scripts/allocate.py      # mixed-precision bit allocation under a byte budget
 scripts/requantize.py    # INT8/FP32 -> INT4 group-quantized blob
-scripts/compare_pcm.py   # spectral comparison of dumped PCM
+scripts/compare_pcm.py   # spectral/perceptual comparison + WAV export
+scripts/make_ids.py      # text -> phoneme IDs via the Mandarin G2P
+scripts/size_report.py   # compressed transfer-budget check
 assets/                  # vocab + one 224-d voice vector
-results/                 # measured outputs (PCM dumps and wasm artifacts are gitignored)
+results/                 # measured outputs (PCM dumps, WAVs and wasm artifacts are gitignored)
 ```
 
 ## Reproduction
