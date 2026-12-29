@@ -1,302 +1,119 @@
-/**
- * Browser WebAssembly handle for stateful streaming `Chotu-TTS v0.3` inference.
- */
+// Minimal JS glue for the raw-Abi Zig Chotu-TTS WASM engine (no wasm-bindgen).
+// API-compatible with the former wasm-bindgen glue used by demo/worker.js:
+//   import initWasm, { WasmChotuEngine } from "./vendor/chotu_tts_core.js";
+
+const WASM_URL = new URL("./chotu_tts_core_bg.wasm", import.meta.url);
+
+const ERRORS = {
+  1: "ctts: offset overflow",
+  2: "ctts: unexpected EOF",
+  3: "ctts: invalid magic header (expected CTTS)",
+  4: "ctts: unsupported format version",
+  5: "ctts: MATRIX_I8 and MATRIX_I4 flags are mutually exclusive",
+  6: "ctts: invalid INT4 group size",
+  7: "ctts: trailing unread bytes in weight blob",
+  8: "wasm: out of memory",
+  9: "step: phoneme_chunk is empty",
+  10: "step: commit_len out of bounds",
+  11: "step: voice_vec must have length 224",
+  12: "wasm: engine not initialized",
+  13: "wasm: unknown error",
+};
+
+let instance = null;
+let exports = null;
+let memory = null;
+
+function unwrap(options) {
+  if (
+    options &&
+    typeof options === "object" &&
+    !(options instanceof URL) &&
+    !(options instanceof Request) &&
+    !(options instanceof Response) &&
+    !(options instanceof ArrayBuffer) &&
+    !ArrayBuffer.isView(options)
+  ) {
+    return options.module_or_path === undefined ? WASM_URL : options.module_or_path;
+  }
+  return options === undefined ? WASM_URL : options;
+}
+
+async function loadWasm(source) {
+  if (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) {
+    return WebAssembly.instantiate(source, {});
+  }
+  const response = source instanceof Response ? source : await fetch(source);
+  if (!response.ok) {
+    throw new Error(`failed to fetch Wasm: ${response.status} ${response.statusText} fetching '${response.url}'`);
+  }
+  const contentType = response.headers.get("content-type") || "";
+  if (typeof WebAssembly.instantiateStreaming === "function" && contentType.split(";")[0].trim() === "application/wasm") {
+    try {
+      return await WebAssembly.instantiateStreaming(response, {});
+    } catch (_) {
+      // fall through to ArrayBuffer instantiation
+    }
+  }
+  return WebAssembly.instantiate(await response.arrayBuffer(), {});
+}
+
+async function initWasm(options) {
+  if (instance) return exports;
+  const source = unwrap(options);
+  const result = await loadWasm(source);
+  instance = result.instance;
+  exports = instance.exports;
+  memory = exports.memory;
+  return exports;
+}
+
+function allocBytes(len) {
+  const ptr = exports.chotu_alloc(len) >>> 0;
+  if (ptr === 0) throw new Error(ERRORS[8]);
+  return ptr;
+}
+
+let scratchPtr = 0;
+let scratchCap = 0;
+
+function scratch(bytes) {
+  if (bytes > scratchCap) {
+    scratchPtr = allocBytes(bytes);
+    scratchCap = bytes;
+  }
+  return scratchPtr;
+}
+
 export class WasmChotuEngine {
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        WasmChotuEngineFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_wasmchotuengine_free(ptr, 0);
-    }
-    /**
-     * Returns `true` if this WASM binary was compiled with `simd128`.
-     * @returns {boolean}
-     */
-    static isSimdEnabled() {
-        const ret = wasm.wasmchotuengine_isSimdEnabled();
-        return ret !== 0;
-    }
-    /**
-     * Loads a `.ctts` v1 binary weights blob into WASM memory.
-     * @param {Uint8Array | number[]} weights
-     */
-    constructor(weights) {
-        const ptr0 = passArray8ToWasm0(weights, wasm.__wbindgen_malloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.wasmchotuengine_new(ptr0, len0);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        this.__wbg_ptr = ret[0];
-        WasmChotuEngineFinalization.register(this, this.__wbg_ptr, this);
-        return this;
-    }
-    /**
-     * Resets all 9 streaming states (`enc_kv`, `dec_kv`, positions, conv buffers, phase, OLA).
-     */
-    reset() {
-        wasm.wasmchotuengine_reset(this.__wbg_ptr);
-    }
-    /**
-     * Runs one stateful streaming chunk step and returns the 24 kHz `Float32Array` PCM slice.
-     * @param {Uint32Array | number[]} phoneme_chunk
-     * @param {Float32Array | number[]} voice_vec
-     * @param {number} commit_len
-     * @returns {Float32Array}
-     */
-    step(phoneme_chunk, voice_vec, commit_len) {
-        const val3 = +commit_len;
-        let ptr0, len0, ptr1, len1;
-        try {
-            ptr0 = passArray32ToWasm0(phoneme_chunk, wasm.__wbindgen_malloc);
-            len0 = WASM_VECTOR_LEN;
-            ptr1 = passArrayF32ToWasm0(voice_vec, wasm.__wbindgen_malloc);
-            len1 = WASM_VECTOR_LEN;
-        } catch (e) {
-            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
-            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
-            throw e;
-        }
-        const ret = wasm.wasmchotuengine_step(this.__wbg_ptr, ptr0, len0, ptr1, len1, val3);
-        if (ret[3]) {
-            throw takeFromExternrefTable0(ret[2]);
-        }
-        var v4 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
-        return v4;
-    }
-}
-if (Symbol.dispose) WasmChotuEngine.prototype[Symbol.dispose] = WasmChotuEngine.prototype.free;
-function __wbg_get_imports() {
-    const import0 = {
-        __proto__: null,
-        __wbg___wbindgen_throw_a69a1cfc42edeaa0: function(arg0, arg1) {
-            throw new Error(getStringFromWasm0(arg0, arg1));
-        },
-        __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Ref(String) -> Externref`.
-            const ret = getStringFromWasm0(arg0, arg1);
-            return ret;
-        },
-        __wbindgen_init_externref_table: function() {
-            const table = wasm.__wbindgen_externrefs;
-            table.set(0, undefined);
-            table.set(1024, undefined);
-            table.set(1025, null);
-            table.set(1026, true);
-            table.set(1027, false);
-        },
-    };
-    return {
-        __proto__: null,
-        "./chotu_tts_core_bg.js": import0,
-    };
+  static isSimdEnabled() {
+    return exports.chotu_engine_is_simd_enabled() !== 0;
+  }
+
+  constructor(weights) {
+    if (!exports) throw new Error("wasm: call initWasm() before constructing WasmChotuEngine");
+    const bytes = weights instanceof Uint8Array ? weights : new Uint8Array(weights);
+    const ptr = allocBytes(bytes.length);
+    new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
+    const code = exports.chotu_engine_new(ptr, bytes.length);
+    if (code !== 0) throw new Error(ERRORS[-code] || `wasm error ${code}`);
+  }
+
+  reset() {
+    exports.chotu_engine_reset();
+  }
+
+  step(phoneme_chunk, voice_vec, commit_len) {
+    const phonemeBytes = phoneme_chunk.length * 4;
+    const voiceOff = (phonemeBytes + 3) & ~3;
+    const base = scratch(voiceOff + voice_vec.length * 4);
+    new Uint32Array(memory.buffer, base, phoneme_chunk.length).set(phoneme_chunk);
+    new Float32Array(memory.buffer, base + voiceOff, voice_vec.length).set(voice_vec);
+    const code = exports.chotu_engine_step(base, phoneme_chunk.length, base + voiceOff, commit_len);
+    if (code < 0) throw new Error(ERRORS[-code] || `wasm error ${code}`);
+    const ptr = exports.chotu_pcm_ptr() >>> 0;
+    return new Float32Array(memory.buffer, ptr, code).slice();
+  }
 }
 
-const WasmChotuEngineFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_wasmchotuengine_free(ptr, 1));
-
-function getArrayF32FromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    return getFloat32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
-}
-
-let cachedFloat32ArrayMemory0 = null;
-function getFloat32ArrayMemory0() {
-    if (cachedFloat32ArrayMemory0 === null || cachedFloat32ArrayMemory0.byteLength === 0) {
-        cachedFloat32ArrayMemory0 = new Float32Array(wasm.memory.buffer);
-    }
-    return cachedFloat32ArrayMemory0;
-}
-
-function getStringFromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    if (len <= 12) {
-        const mem = getUint8ArrayMemory0();
-        const end = ptr + len;
-        let str = '';
-        let i = ptr;
-        for (; i + 4 <= end; i += 4) {
-            const a = mem[i], b = mem[i + 1], c = mem[i + 2], d = mem[i + 3];
-            if ((a | b | c | d) > 0x7F) break;
-            str += String.fromCharCode(a, b, c, d);
-        }
-        for (; i < end; i++) {
-            if (mem[i] > 0x7F) break;
-            str += String.fromCharCode(mem[i]);
-        }
-        if (i === end) return str;
-    }
-    return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
-}
-
-let cachedUint32ArrayMemory0 = null;
-function getUint32ArrayMemory0() {
-    if (cachedUint32ArrayMemory0 === null || cachedUint32ArrayMemory0.byteLength === 0) {
-        cachedUint32ArrayMemory0 = new Uint32Array(wasm.memory.buffer);
-    }
-    return cachedUint32ArrayMemory0;
-}
-
-let cachedUint8ArrayMemory0 = null;
-function getUint8ArrayMemory0() {
-    if (cachedUint8ArrayMemory0 === null || cachedUint8ArrayMemory0.byteLength === 0) {
-        cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
-    }
-    return cachedUint8ArrayMemory0;
-}
-
-function passArray32ToWasm0(arg, malloc) {
-    const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getUint32ArrayMemory0().set(arg, ptr / 4);
-    WASM_VECTOR_LEN = arg.length;
-    return ptr;
-}
-
-function passArray8ToWasm0(arg, malloc) {
-    const ptr = malloc(arg.length * 1, 1) >>> 0;
-    getUint8ArrayMemory0().set(arg, ptr / 1);
-    WASM_VECTOR_LEN = arg.length;
-    return ptr;
-}
-
-function passArrayF32ToWasm0(arg, malloc) {
-    const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getFloat32ArrayMemory0().set(arg, ptr / 4);
-    WASM_VECTOR_LEN = arg.length;
-    return ptr;
-}
-
-function takeFromExternrefTable0(idx) {
-    const value = wasm.__wbindgen_externrefs.get(idx);
-    wasm.__externref_table_dealloc(idx);
-    return value;
-}
-
-let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
-cachedTextDecoder.decode();
-const MAX_SAFARI_DECODE_BYTES = 2146435072;
-let numBytesDecoded = 0;
-function decodeText(bytes) {
-    numBytesDecoded += bytes.length;
-    if (numBytesDecoded >= MAX_SAFARI_DECODE_BYTES) {
-        cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
-        cachedTextDecoder.decode();
-        numBytesDecoded = bytes.length;
-    }
-    return cachedTextDecoder.decode(bytes);
-}
-
-let WASM_VECTOR_LEN = 0;
-
-let wasmModule, wasmInstance, wasm;
-function __wbg_finalize_init(instance, module) {
-    wasmInstance = instance;
-    wasm = instance.exports;
-    wasmModule = module;
-    cachedFloat32ArrayMemory0 = null;
-    cachedUint32ArrayMemory0 = null;
-    cachedUint8ArrayMemory0 = null;
-    wasm.__wbindgen_start();
-    return wasm;
-}
-
-async function __wbg_load(module, imports) {
-    if (typeof Response === 'function' && module instanceof Response) {
-        if (!module.ok) {
-            throw new Error(`failed to fetch Wasm: ${module.status} ${module.statusText} fetching '${module.url}'`);
-        }
-
-        if (typeof WebAssembly.instantiateStreaming === 'function') {
-            try {
-                return await WebAssembly.instantiateStreaming(module, imports);
-            } catch (e) {
-                const validResponse = expectedResponseType(module.type);
-
-                if (validResponse && module.headers.get('Content-Type') !== 'application/wasm') {
-                    console.warn("`WebAssembly.instantiateStreaming` failed because your server does not serve Wasm with `application/wasm` MIME type. Falling back to `WebAssembly.instantiate` which is slower. Original error:\n", e);
-
-                } else { throw e; }
-            }
-        }
-
-        const bytes = await module.arrayBuffer();
-        return await WebAssembly.instantiate(bytes, imports);
-    } else {
-        const instance = await WebAssembly.instantiate(module, imports);
-
-        if (instance instanceof WebAssembly.Instance) {
-            return { instance, module };
-        } else {
-            return instance;
-        }
-    }
-
-    function expectedResponseType(type) {
-        switch (type) {
-            case 'basic': case 'cors': case 'default': return true;
-        }
-        return false;
-    }
-}
-
-function initSync(module) {
-    if (wasm !== undefined) return wasm;
-
-
-    if (module !== undefined) {
-        if (Object.getPrototypeOf(module) === Object.prototype) {
-            ({module} = module)
-        } else {
-            console.warn('using deprecated parameters for `initSync()`; pass a single object instead')
-        }
-    }
-
-    const imports = __wbg_get_imports();
-    if (!(module instanceof WebAssembly.Module)) {
-        module = new WebAssembly.Module(module);
-    }
-    const instance = new WebAssembly.Instance(module, imports);
-    return __wbg_finalize_init(instance, module);
-}
-
-let __wbg_init_promise;
-async function __wbg_init(module_or_path) {
-    if (wasm !== undefined) return wasm;
-    if (__wbg_init_promise === undefined) {
-        __wbg_init_promise = __wbg_init_once(module_or_path);
-        __wbg_init_promise.catch(() => { __wbg_init_promise = undefined; });
-    }
-    return __wbg_init_promise;
-}
-
-async function __wbg_init_once(module_or_path) {
-
-    if (module_or_path !== undefined) {
-        if (Object.getPrototypeOf(module_or_path) === Object.prototype) {
-            ({module_or_path} = module_or_path)
-        } else {
-            console.warn('using deprecated parameters for the initialization function; pass a single object instead')
-        }
-    }
-
-    if (module_or_path === undefined) {
-        module_or_path = new URL('chotu_tts_core_bg.wasm', import.meta.url);
-    }
-    const imports = __wbg_get_imports();
-
-    if (typeof module_or_path === 'string' || (typeof Request === 'function' && module_or_path instanceof Request) || (typeof URL === 'function' && module_or_path instanceof URL)) {
-        module_or_path = fetch(module_or_path);
-    }
-
-    const { instance, module } = await __wbg_load(await module_or_path, imports);
-
-    return __wbg_finalize_init(instance, module);
-}
-
-export { initSync, __wbg_init as default };
+export default initWasm;

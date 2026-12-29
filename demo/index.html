@@ -3,23 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>chotu-tts-nano · 488 KB 浏览器实时语音</title>
-    <meta name="description" content="INT4 Chotu-TTS in the browser: 527 KiB weights + 81 KB Rust WASM SIMD engine, 488 KB compressed. Runs fully locally." />
+    <title>chotu-tts-nano · 476 KB 浏览器实时语音</title>
+    <meta name="description" content="INT4 Chotu-TTS in the browser: 527 KiB weights + 40 KB pure-Zig WASM SIMD engine, 476 KB compressed. Runs fully locally." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M7 16h3v-5h3v10h3V8h3v16h3v-7h3v3' stroke='%23ffffff' stroke-width='2.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <header class="hero">
-      <div class="badge">INT4 · 488 KB compressed · 100% on-device</div>
+      <div class="badge">INT4 · 476 KB compressed · 100% on-device</div>
       <h1>chotu-tts-<span>nano</span></h1>
       <p class="sub">
-        527 KiB INT4 weights + 81 KB pure-Rust WASM SIMD engine.
+        527 KiB INT4 weights + 40 KB pure-Zig WASM SIMD engine.
         中英双语神经语音，在浏览器里实时合成，文本与声音不离开你的设备。
       </p>
       <div class="stats">
-        <div><b>488 KB</b><span>brotli 传输体积</span></div>
+        <div><b>476 KB</b><span>brotli 传输体积</span></div>
         <div><b>527 KiB</b><span>INT4 g32 权重</span></div>
-        <div><b>81 KB</b><span>WASM SIMD 引擎</span></div>
+        <div><b>40 KB</b><span>Zig WASM SIMD 引擎</span></div>
         <div><b>10</b><span>音色 × 896 B</span></div>
       </div>
     </header>
@@ -51,7 +51,7 @@
           <div><span>首包延迟 TTFA</span><b id="m-ttfa">—</b></div>
           <div><span>推理速度</span><b id="m-xrt">—</b></div>
           <div><span>音频时长</span><b id="m-dur">—</b></div>
-          <div><span>引擎 + 模型</span><b id="m-size">81 KB + 527 KiB</b></div>
+          <div><span>引擎 + 模型</span><b id="m-size">40 KB + 527 KiB</b></div>
         </div>
 
         <canvas id="wave" height="120"></canvas>
@@ -68,20 +68,116 @@
           <thead><tr><th>项目</th><th>未压缩</th><th>brotli</th></tr></thead>
           <tbody>
             <tr><td>INT4 g32 + f16 权重</td><td>539,610 B (527 KiB)</td><td>461,920 B</td></tr>
-            <tr><td>WASM SIMD 引擎</td><td>81,041 B</td><td>26,417 B</td></tr>
-            <tr class="total"><td>合计</td><td>620,651 B</td><td><b>488,337 B (476.9 KiB)</b></td></tr>
+            <tr><td>Zig WASM SIMD 引擎</td><td>40,658 B</td><td>14,072 B</td></tr>
+            <tr class="total"><td>合计</td><td>580,268 B</td><td><b>475,992 B (464.8 KiB)</b></td></tr>
           </tbody>
         </table>
         <p>
           500 KB 指的是 <b>传输体积</b>：GitHub Pages 用 brotli 下发，浏览器自动解压。
-          运行时的权重会展开成 f32，约占 3.4 MB 内存。
+          运行时的权重会展开成 f32，约占 3.4 MB 内存。引擎由 <code>zig/src/main.zig</code> 编译为原生 WASM，再经 <code>wasm-opt -Oz</code> 优化。
+        </p>
+      </section>
+
+      <section class="notes tribute">
+        <h2>致敬源项目</h2>
+        <p class="lead">
+          chotu-tts-nano 不是从零开始的。模型架构、预训练权重、纯 Rust WASM 运行时和最初的浏览器演示，都来自下面这些开源项目。本项目在此基础上探索了 INT4 量化与 500 KB 传输预算，并用 Zig 重写了 WASM 引擎以进一步缩小体积。
+        </p>
+
+        <div class="thanks">
+          <article>
+            <h3>KingNish24/chotu-tts</h3>
+            <span class="tag">模型架构与上游权重 · Apache-2.0</span>
+            <p>
+              Chotu-TTS v0.3 架构与上游基础权重。本项目使用的中英双语 checkpoint 从 v0.3 权重出发，按上游词汇表与 checkpoint 格式做适配。
+            </p>
+            <a href="https://github.com/KingNish24/chotu-tts" target="_blank" rel="noopener">github.com/KingNish24/chotu-tts</a>
+          </article>
+
+          <article>
+            <h3>tyrchen/chotu-tts-rs</h3>
+            <span class="tag">WASM 运行时与演示 UI · MITNC-1.0</span>
+            <p>
+              本仓库 fork 的 <code>chotu-tts-core</code>、wasm32 + SIMD128 推理运行时、TypeScript Web SDK、demo UI 以及导出/训练脚本均源自这里。
+            </p>
+            <a href="https://github.com/tyrchen/chotu-tts-rs" target="_blank" rel="noopener">github.com/tyrchen/chotu-tts-rs</a>
+          </article>
+
+          <article>
+            <h3>zh-lx/pinyin-pro</h3>
+            <span class="tag">中文拼音 · MIT</span>
+            <p>
+              浏览器端中文 G2P 使用 vendored 的 <code>demo/vendor/pinyin-pro.mjs</code>，连同许可证提示一起保留在仓库中。
+            </p>
+            <a href="https://github.com/zh-lx/pinyin-pro" target="_blank" rel="noopener">github.com/zh-lx/pinyin-pro</a>
+          </article>
+        </div>
+
+        <p class="lead source-note">
+          双语权重托管于 Hugging Face：
+          <a href="https://huggingface.co/mlpupil/chotu-v03-bilingual-ckpt" target="_blank" rel="noopener">mlpupil/chotu-v03-bilingual-ckpt</a>。
+        </p>
+
+        <h2 class="second">源项目 vs chotu-tts-nano</h2>
+        <div class="table-wrap">
+          <table class="compare">
+            <thead>
+              <tr><th>对比项</th><th>源项目 / 上游</th><th>chotu-tts-nano</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>推理引擎</td>
+                <td><code>chotu-tts-core</code>（Rust → wasm32 + SIMD128）</td>
+                <td>Zig 重写，原生 WASM ABI（无 wasm-bindgen），新增 INT4 矩阵格式与 f16 小参数</td>
+              </tr>
+              <tr>
+                <td>WASM 未压缩</td>
+                <td>发布版 63.6 KB；本仓库 Rust 构建 66,877 B（wasm-bindgen + wasm-opt）</td>
+                <td><b>40,658 B（39.7 KiB）</b>，brotli 14,072 B（较 Rust 构建 −39.2%）</td>
+              </tr>
+              <tr>
+                <td>JS 胶水</td>
+                <td>wasm-bindgen 生成 10,228 B</td>
+                <td>手写 <code>zig/chotu_tts_core.js</code> 4,005 B</td>
+              </tr>
+              <tr>
+                <td>权重格式</td>
+                <td>INT8 <code>.ctts</code>：931,304 B（909.5 KiB）</td>
+                <td>INT4 g32 + f16：539,610 B（527.0 KiB）</td>
+              </tr>
+              <tr>
+                <td>权重 brotli</td>
+                <td>842,886 B</td>
+                <td>461,920 B</td>
+              </tr>
+              <tr>
+                <td>合计传输体积（权重 + wasm）</td>
+                <td>869,303 B（Rust WASM 26,417 B）</td>
+                <td><b>475,992 B（464.8 KiB）</b></td>
+              </tr>
+              <tr>
+                <td>音质参考：log-mel MAE（10 s 中文）</td>
+                <td>INT8 基准 3.49 dB</td>
+                <td>INT4 g32 + f16 11.25 dB（g32 试听可接受）</td>
+              </tr>
+              <tr>
+                <td>许可证</td>
+                <td>Chotu-TTS：Apache-2.0；chotu-tts-rs：MITNC-1.0</td>
+                <td>MITNC-1.0，保留上游 NOTICE 与版权声明</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          以上数字均来自本仓库 README 的实测与对比；g64/g128 虽然更小，但试听不可接受，因此选用 g32。未压缩运行时体积约 580 KB，500 KB 指的是 brotli 传输体积。本项目主要改动集中在 INT4 量化、Zig WASM 重写、打包和浏览器演示，架构和权重来源始终归功于上游。
         </p>
       </section>
     </main>
 
     <footer>
       <a href="https://github.com/donge/chotu-tts-nano">github.com/donge/chotu-tts-nano</a>
-      <span>Chotu-TTS v0.3 · INT4 g32 · MITNC-1.0</span>
+      <span>Chotu-TTS v0.3 · INT4 g32 · Zig WASM · MITNC-1.0 · 致敬 chotu-tts 与 chotu-tts-rs</span>
     </footer>
 
     <script type="module" src="./app.js"></script>

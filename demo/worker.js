@@ -3,7 +3,7 @@ import initWasm, { WasmChotuEngine } from "./vendor/chotu_tts_core.js";
 import { BilingualG2P, decodeLexicon } from "./g2p.js";
 
 const MODEL = "./models/chotu_v0_3_stream_i4g32_f16v.ctts";
-const MODEL_LABEL = "527 KiB INT4 g32 + f16 · 81 KB WASM";
+const MODEL_LABEL = "527 KiB INT4 g32 + f16 · 40 KB Zig WASM";
 
 let wasmReady = false;
 let g2p = null;
@@ -17,7 +17,7 @@ function status(stage, text) {
 
 async function ensureInit() {
   if (!wasmReady) {
-    status("loading", "初始化 Rust WASM SIMD 引擎…");
+    status("loading", "初始化 Zig WASM SIMD 引擎…");
     await initWasm({
       module_or_path: new URL("./vendor/chotu_tts_core_bg.wasm", import.meta.url),
     });

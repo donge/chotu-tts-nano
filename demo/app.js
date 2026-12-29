@@ -221,7 +221,7 @@ worker.onmessage = (ev) => {
       setStatus(m.text, m.stage === "ready" ? "ready" : "");
       break;
     case "modelReady":
-      $("m-size").textContent = "81 KB + 527 KiB";
+      $("m-size").textContent = "40 KB + 527 KiB";
       break;
     case "g2p":
       $("ipa-text").textContent = `${m.ipa}\n(${m.tokenCount} tokens)`;
