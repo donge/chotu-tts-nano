@@ -128,7 +128,8 @@ bilingual G2P, 10 voices, streaming playback, waveform view and WAV export:
 
 - local: `make serve` → <http://localhost:8787>
 - deploy: `.github/workflows/pages.yml` (GitHub Pages, `demo/` as the artifact)
-- live: <https://donge.github.io/chotu-tts-nano/> once Pages is enabled
+- live: <https://donge.github.io/chotu-tts-nano/> (301 → <http://donge.org/chotu-tts-nano/>,
+  the Pages custom domain configured on the `donge` account)
 - budget check: `make size` (weights + wasm brotli, fails above 500,000 B)
 
 ## Repo layout
