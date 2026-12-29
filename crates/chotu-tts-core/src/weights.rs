@@ -18,6 +18,8 @@ pub const CTTS_VERSION: u32 = 1;
 pub const FLAG_MATRIX_I8: u32 = 1 << 0;
 /// Flag bit: matrix weights stored as group-wise symmetric INT4 + `f16` scales.
 pub const FLAG_MATRIX_I4: u32 = 1 << 4;
+/// Flag bit: all `vec_f32` payloads (biases, norms, mcep stats) stored as FP16.
+pub const FLAG_VEC_F16: u32 = 1 << 5;
 /// Flag bit: small parameter arrays stored as IEEE-754 FP16.
 pub const FLAG_SMALL_F16: u32 = 1 << 1;
 /// Flag bit: creak noise bank truncated to 32 frames (matching upstream streaming INT8-MIN).
@@ -270,11 +272,13 @@ struct Reader<'a> {
     i4: bool,
     /// INT4 group size (weights per scale).
     i4_group: usize,
+    /// `vec_f32` payloads are FP16.
+    vec_f16: bool,
 }
 
 impl<'a> Reader<'a> {
     fn new(buf: &'a [u8]) -> Self {
-        Self { buf, pos: 0, i4: false, i4_group: 0 }
+        Self { buf, pos: 0, i4: false, i4_group: 0, vec_f16: false }
     }
 
     fn take(&mut self, n: usize) -> Result<&'a [u8], &'static str> {
@@ -298,6 +302,14 @@ impl<'a> Reader<'a> {
     }
 
     fn vec_f32(&mut self, n: usize) -> Result<Vec<f32>, &'static str> {
+        if self.vec_f16 {
+            let bytes = self.take(n * 2)?;
+            let mut out = Vec::with_capacity(n);
+            for &c in bytes.as_chunks::<2>().0 {
+                out.push(f16_to_f32(u16::from_le_bytes(c)));
+            }
+            return Ok(out);
+        }
         let bytes = self.take(n * 4)?;
         let mut out = Vec::with_capacity(n);
         for &c in bytes.as_chunks::<4>().0 {
@@ -465,6 +477,7 @@ impl ChotuWeights {
             r.i4_group = group;
         }
         let small_f16 = (flags & FLAG_SMALL_F16) != 0;
+        r.vec_f16 = (flags & FLAG_VEC_F16) != 0;
         let creak_frames = if (flags & FLAG_CREAK_32) != 0 {
             32
         } else {

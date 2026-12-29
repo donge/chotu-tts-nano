@@ -57,9 +57,11 @@ def quantize_i4(vals: np.ndarray, group: int) -> tuple[bytes, bytes]:
     return scale.astype("<f2").tobytes(), packed.tobytes()
 
 
-def requantize(buf: bytes, group: int) -> bytes:
+def requantize(buf: bytes, group: int, vec_f16: bool = True) -> bytes:
     c = ctts.parse(buf)
     flags = (c.flags & ~FLAG_MATRIX_I8) | FLAG_MATRIX_I4
+    if vec_f16:
+        flags |= ctts.FLAG_VEC_F16
 
     out = bytearray()
     last = 0
@@ -89,6 +91,11 @@ def requantize(buf: bytes, group: int) -> bytes:
             scales, packed = quantize_i4(vals, group)
             out += scales
             out += packed
+        elif e.kind in ("f32_vec", "norm") and vec_f16:
+            vals = np.frombuffer(c.data, dtype="<f4", count=e.n, offset=e.raw_off)
+            if np.max(np.abs(vals)) >= 65504:
+                raise ValueError(f"{e.name}: value out of f16 range")
+            out += vals.astype("<f2").tobytes()
         else:
             out += c.data[start:end]
         last = end
@@ -121,10 +128,12 @@ def main():
     ap.add_argument("--input", required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--group", type=int, default=64)
+    ap.add_argument("--keep-vec-f32", action="store_true",
+                    help="do not convert vec_f32/norm payloads to f16")
     args = ap.parse_args()
 
     src = Path(args.input).read_bytes()
-    dst = requantize(src, args.group)
+    dst = requantize(src, args.group, vec_f16=not args.keep_vec_f32)
     Path(args.output).write_bytes(dst)
     print(f"{args.input}: {len(src):,} B")
     print(f"{args.output}: {len(dst):,} B ({len(dst)/1024:.1f} KiB), group={args.group}")

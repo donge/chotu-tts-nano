@@ -15,6 +15,7 @@ FLAG_SMALL_F16 = 1 << 1
 FLAG_CREAK_32 = 1 << 2
 FLAG_NOISE_I8 = 1 << 3
 FLAG_MATRIX_I4 = 1 << 4
+FLAG_VEC_F16 = 1 << 5
 
 N_MCEP = 48
 VOCAB = 179
@@ -67,6 +68,7 @@ class Reader:
         self.pos = 0
         self.i4 = False
         self.group = 0
+        self.vec_f16 = False
 
     def take(self, n: int) -> bytes:
         if self.pos + n > len(self.buf):
@@ -83,7 +85,7 @@ class Reader:
 
 
 def _vec(r: Reader, out: list, name: str, n: int, f16: bool):
-    if f16:
+    if f16 or r.vec_f16:
         off = r.pos
         raw = r.take(n * 2)
         out.append(Entry(name, "f16_vec", n=n, raw_off=off, raw_len=len(raw)))
@@ -136,8 +138,9 @@ def _noise(r: Reader, out: list, name: str, n: int, i8: bool):
 
 def _norm(r: Reader, out: list, name: str, dim: int):
     off = r.pos
-    r.take(dim * 8)
-    out.append(Entry(name, "norm", n=2 * dim, raw_off=off, raw_len=dim * 8))
+    nbytes = dim * 4 if r.vec_f16 else dim * 8
+    r.take(nbytes)
+    out.append(Entry(name, "norm", n=2 * dim, raw_off=off, raw_len=nbytes))
 
 
 def _looped(r: Reader, out: list, prefix: str, dim: int, heads: int, loops: int,
@@ -179,6 +182,7 @@ def parse(buf: bytes) -> Ctts:
     if r.i4:
         r.group = r.u32()
     small_f16 = bool(flags & FLAG_SMALL_F16)
+    r.vec_f16 = bool(flags & FLAG_VEC_F16)
     creak_frames = 32 if flags & FLAG_CREAK_32 else NOISE_FRAMES
     noise_i8 = bool(flags & FLAG_NOISE_I8)
 

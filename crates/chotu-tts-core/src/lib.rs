@@ -13,7 +13,7 @@ pub use engine::ChotuStreamEngine;
 pub use simd::is_wasm_simd_enabled;
 pub use weights::{
     CTTS_MAGIC, CTTS_VERSION, ChotuWeights, FLAG_CREAK_32, FLAG_MATRIX_I4, FLAG_MATRIX_I8,
-    FLAG_NOISE_I8, FLAG_SMALL_F16, VOICE_DIM,
+    FLAG_NOISE_I8, FLAG_SMALL_F16, FLAG_VEC_F16, VOICE_DIM,
 };
 
 #[cfg(feature = "wasm")]
