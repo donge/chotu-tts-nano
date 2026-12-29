@@ -78,6 +78,20 @@ Raw waveform correlation is useless here (even INT8 vs FP32 is ~0): the vocoder 
 phase-sensitive, so only spectral metrics are meaningful. These are weight/output proxies on a
 synthetic phoneme sequence, not listening tests.
 
+Log-mel / MFCC distances against the FP32 reference (and against the shipped INT8 model):
+
+| weights | log-mel MAE | log-mel corr | vs INT8: log-mel MAE |
+| :--- | ---: | ---: | ---: |
+| INT8 (shipped) | 2.13 dB | 0.9863 | — |
+| INT4 g32 | 4.12 dB | 0.9693 | 4.10 dB |
+| INT4 g64 | 5.82 dB | 0.9366 | 5.17 dB |
+| INT4 g128 | 5.29 dB | 0.9482 | 5.23 dB |
+
+The best 4-bit variant already has ~2x the spectral error of the shipped INT8 model, and
+g64/g128 are ~2.5x. Whether that is audible is a listening question: `scripts/compare_pcm.py`
+writes 24 kHz WAVs for every variant to `results/wav/` (gitignored). Verdict from the numbers:
+**drop it** unless the g32 WAVs sound acceptable to you.
+
 ## The 500 KB budget
 
 Target: 500 KiB = 512,000 B.

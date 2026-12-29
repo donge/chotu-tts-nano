@@ -4,6 +4,7 @@
 /.tools
 /models
 /results/pcm
+/results/wav
 /results/*.wasm
 __pycache__
 *.pyc
