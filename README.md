@@ -78,19 +78,20 @@ Raw waveform correlation is useless here (even INT8 vs FP32 is ~0): the vocoder 
 phase-sensitive, so only spectral metrics are meaningful. These are weight/output proxies on a
 synthetic phoneme sequence, not listening tests.
 
-Log-mel / MFCC distances against the FP32 reference (and against the shipped INT8 model):
+Log-mel / MFCC distances against the FP32 reference on a 10 s Mandarin sentence
+(`assets/ids_zh.txt`, 228 phonemes), with the shipped INT8 model as the quality anchor:
 
 | weights | log-mel MAE | log-mel corr | vs INT8: log-mel MAE |
 | :--- | ---: | ---: | ---: |
-| INT8 (shipped) | 2.13 dB | 0.9863 | — |
-| INT4 g32 | 4.12 dB | 0.9693 | 4.10 dB |
-| INT4 g64 | 5.82 dB | 0.9366 | 5.17 dB |
-| INT4 g128 | 5.29 dB | 0.9482 | 5.23 dB |
+| INT8 (shipped) | 3.49 dB | 0.9716 | — |
+| INT4 g32 | 11.42 dB | 0.7928 | 11.06 dB |
+| INT4 g64 | 13.26 dB | 0.7295 | 13.42 dB |
+| INT4 g128 | 13.27 dB | 0.7216 | 13.32 dB |
 
-The best 4-bit variant already has ~2x the spectral error of the shipped INT8 model, and
-g64/g128 are ~2.5x. Whether that is audible is a listening question: `scripts/compare_pcm.py`
-writes 24 kHz WAVs for every variant to `results/wav/` (gitignored). Verdict from the numbers:
-**drop it** unless the g32 WAVs sound acceptable to you.
+On a short repeated phrase the numbers looked milder (~2x the INT8 error); over a 10 s
+sentence the error compounds and 4-bit is ~3-4x worse than INT8. `scripts/compare_pcm.py`
+writes 24 kHz WAVs for every variant to `results/wav/` (gitignored) for listening.
+Verdict: **drop it**.
 
 ## The 500 KB budget
 
@@ -142,9 +143,15 @@ python3 -m venv .venv && .venv/bin/pip install numpy brotli zstandard
     --output models/chotu_v0_3_stream_i4g32.ctts --group 32
 
 cargo run --release -p chotu-tts-core --example quality -- \
-    assets/voice_zf_wenjing.bin models/chotu_v0_3_stream_fp32.ctts \
+    assets/voice_zf_wenjing.bin assets/ids_zh.txt models/chotu_v0_3_stream_fp32.ctts \
     models/chotu_v0_3_stream_i8.ctts models/chotu_v0_3_stream_i4g32.ctts
 .venv/bin/python scripts/compare_pcm.py
+```
+
+`assets/ids_zh.txt` is generated with the Mandarin G2P:
+
+```bash
+.venv/bin/python scripts/make_ids.py "这是一个更长的试听测试。" assets/ids_zh.txt
 ```
 
 ## License

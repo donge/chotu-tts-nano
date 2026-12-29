@@ -8,12 +8,10 @@ use std::fs;
 
 use chotu_tts_core::ChotuStreamEngine;
 
-const IDS: [u32; 17] = [50, 86, 54, 156, 57, 135, 56, 156, 72, 56, 57, 135, 65, 156, 87, 54, 46];
-
 fn main() {
     let args: Vec<String> = env::args().collect();
-    if args.len() < 3 {
-        eprintln!("usage: quality <voice.bin> <weights.ctts> [more.ctts ...]");
+    if args.len() < 4 {
+        eprintln!("usage: quality <voice.bin> <ids.txt> <weights.ctts> [more.ctts ...]");
         std::process::exit(2);
     }
     let voice_bytes = fs::read(&args[1]).expect("voice");
@@ -23,12 +21,15 @@ fn main() {
         .collect();
     assert_eq!(voice.len(), 224);
 
-    // run the phrase twice so the streaming state is exercised
-    let ids: Vec<u32> = IDS.iter().chain(IDS.iter()).copied().collect();
+    let ids: Vec<u32> = fs::read_to_string(&args[2])
+        .expect("ids")
+        .split_whitespace()
+        .map(|s| s.parse().expect("id"))
+        .collect();
 
     let mut outputs: Vec<Vec<f32>> = Vec::new();
     let mut names: Vec<&str> = Vec::new();
-    for path in &args[2..] {
+    for path in &args[3..] {
         let bytes = fs::read(path).expect("weights");
         let t = std::time::Instant::now();
         let mut eng = ChotuStreamEngine::from_bytes(&bytes).expect("parse");
